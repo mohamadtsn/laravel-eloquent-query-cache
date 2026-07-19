@@ -15,7 +15,7 @@ class LivewireTest extends TestCase
     public function test_livewire_component_poll_doesnt_break_when_callback_is_already_set()
     {
         // See: https://github.com/renoki-co/laravel-eloquent-query-cache/issues/163
-        Livewire::component(PostComponent::class);
+        Livewire::component('post', PostComponent::class);
 
         $posts = factory(Post::class, 30)->create();
 
@@ -30,7 +30,7 @@ class LivewireTest extends TestCase
      */
     public function test_livewire_component_caches_query_run_during_render()
     {
-        Livewire::component(PostListComponent::class);
+        Livewire::component('post-list', PostListComponent::class);
 
         $posts = factory(Post::class, 3)->create();
 
