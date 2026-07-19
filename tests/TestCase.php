@@ -9,6 +9,16 @@ use Orchestra\Testbench\TestCase as Orchestra;
 abstract class TestCase extends Orchestra
 {
     /**
+     * testbench 9.0.x assigns `static::$latestResponse` in setUp() without
+     * declaring it, throwing "Access to undeclared static property" on the
+     * prefer-lowest Laravel 11 legs. Declaring it here satisfies that write;
+     * newer testbench never touches it, so this is a harmless no-op there.
+     *
+     * @var \Illuminate\Testing\TestResponse|null
+     */
+    public static $latestResponse = null;
+
+    /**
      * {@inheritdoc}
      */
     public function setUp(): void
