@@ -1,5 +1,7 @@
+/.idea
 /vendor
 composer.phar
 composer.lock
 .DS_Store
 database.sqlite
+.phpunit.result.cache
