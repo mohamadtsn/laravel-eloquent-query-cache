@@ -204,4 +204,75 @@ class MethodsTest extends TestCase
 
         $this->assertEquals($userAndPosts->getQuery()->getCacheTags(), ['posts', 'user']);
     }
+
+    /**
+     * @dataProvider strictModeContextProvider
+     */
+    public function test_cache_forever()
+    {
+        $post = factory(Post::class)->create();
+
+        $query = Post::cacheForever();
+
+        $this->assertEquals(-1, $query->getQuery()->getCacheFor());
+
+        $query->first();
+        $cache = Cache::get('leqc:sqlitegetselect * from "posts" limit 1a:0:{}');
+
+        $this->assertNotNull($cache);
+    }
+
+    /**
+     * @dataProvider strictModeContextProvider
+     */
+    public function test_model_property_enables_caching_by_default()
+    {
+        // Post defines cacheForValue() = 3600, so queries cache without
+        // an explicit cacheFor() on the chain.
+        $post = factory(Post::class)->create();
+
+        Post::first();
+        $cache = Cache::get('leqc:sqlitegetselect * from "posts" limit 1a:0:{}');
+
+        $this->assertNotNull($cache);
+    }
+
+    /**
+     * @dataProvider strictModeContextProvider
+     */
+    public function test_cache_for_null_disables_caching()
+    {
+        $post = factory(Post::class)->create();
+
+        Post::cacheFor(null)->first();
+        $cache = Cache::get('leqc:sqlitegetselect * from "posts" limit 1a:0:{}');
+
+        $this->assertNull($cache);
+    }
+
+    /**
+     * @dataProvider strictModeContextProvider
+     */
+    public function test_use_write_pdo_avoids_cache()
+    {
+        $post = factory(Post::class)->create();
+
+        Post::cacheFor(now()->addHours(1))->useWritePdo()->first();
+        $cache = Cache::get('leqc:sqlitegetselect * from "posts" limit 1a:0:{}');
+
+        $this->assertNull($cache);
+    }
+
+    /**
+     * @dataProvider strictModeContextProvider
+     */
+    public function test_cache_base_tags()
+    {
+        $post = factory(Post::class)->create();
+
+        Post::cacheFor(now()->addHours(1))->cacheBaseTags(['base'])->first();
+
+        $cache = $this->getCacheWithTags('leqc:sqlitegetselect * from "posts" limit 1a:0:{}', ['base']);
+        $this->assertNotNull($cache);
+    }
 }
