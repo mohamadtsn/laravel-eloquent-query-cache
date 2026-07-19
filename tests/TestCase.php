@@ -58,10 +58,24 @@ abstract class TestCase extends Orchestra
             'prefix' => '',
         ]);
 
-        $app['config']->set(
-            'cache.driver',
-            getenv('CACHE_DRIVER') ?: env('CACHE_DRIVER', 'array')
-        );
+        $cacheDriver = getenv('CACHE_DRIVER') ?: env('CACHE_DRIVER', 'array');
+
+        // `cache.default` is the store Laravel actually resolves; `cache.driver`
+        // is a legacy key still read by this suite's driverSupportsTags().
+        $app['config']->set('cache.default', $cacheDriver);
+        $app['config']->set('cache.driver', $cacheDriver);
+
+        // Redis is exercised through Predis (pure PHP, no phpredis extension).
+        $app['config']->set('database.redis.client', 'predis');
+        $app['config']->set('database.redis.default', [
+            'host' => getenv('REDIS_HOST') ?: env('REDIS_HOST', '127.0.0.1'),
+            'port' => getenv('REDIS_PORT') ?: env('REDIS_PORT', 6379),
+            'database' => 0,
+        ]);
+        $app['config']->set('cache.stores.redis', [
+            'driver' => 'redis',
+            'connection' => 'default',
+        ]);
 
         $app['config']->set('auth.providers.users.model', User::class);
         $app['config']->set('auth.providers.posts.model', Post::class);
