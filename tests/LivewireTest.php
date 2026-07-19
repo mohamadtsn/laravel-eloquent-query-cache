@@ -6,13 +6,12 @@ use Illuminate\Support\Facades\Cache;
 use Livewire\Component;
 use Livewire\Livewire;
 use Mohamadtsn\QueryCache\Test\Models\Post;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class LivewireTest extends TestCase
 {
-    /**
-     * @dataProvider strictModeContextProvider
-     */
-    public function test_livewire_component_poll_doesnt_break_when_callback_is_already_set()
+    #[DataProvider('strictModeContextProvider')]
+    public function test_livewire_component_poll_doesnt_break_when_callback_is_already_set(bool $strict)
     {
         // See: https://github.com/renoki-co/laravel-eloquent-query-cache/issues/163
         Livewire::component('post', PostComponent::class);
@@ -25,10 +24,8 @@ class LivewireTest extends TestCase
             ->call('$refresh');
     }
 
-    /**
-     * @dataProvider strictModeContextProvider
-     */
-    public function test_livewire_component_caches_query_run_during_render()
+    #[DataProvider('strictModeContextProvider')]
+    public function test_livewire_component_caches_query_run_during_render(bool $strict)
     {
         Livewire::component('post-list', PostListComponent::class);
 

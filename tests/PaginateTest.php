@@ -4,13 +4,12 @@ namespace Mohamadtsn\QueryCache\Test;
 
 use Illuminate\Support\Facades\Cache;
 use Mohamadtsn\QueryCache\Test\Models\Post;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class PaginateTest extends TestCase
 {
-    /**
-     * @dataProvider strictModeContextProvider
-     */
-    public function test_paginate()
+    #[DataProvider('strictModeContextProvider')]
+    public function test_paginate(bool $strict)
     {
         $posts = factory(Post::class, 30)->create();
         $storedPosts = Post::cacheFor(now()->addHours(1))->paginate(15);
@@ -31,10 +30,8 @@ class PaginateTest extends TestCase
         $this->assertEquals(1, $postsCache->first()->id);
     }
 
-    /**
-     * @dataProvider strictModeContextProvider
-     */
-    public function test_paginate_with_columns()
+    #[DataProvider('strictModeContextProvider')]
+    public function test_paginate_with_columns(bool $strict)
     {
         $posts = factory(Post::class, 30)->create();
         $storedPosts = Post::cacheFor(now()->addHours(1))->paginate(15, ['name']);

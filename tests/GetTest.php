@@ -4,13 +4,12 @@ namespace Mohamadtsn\QueryCache\Test;
 
 use Illuminate\Support\Facades\Cache;
 use Mohamadtsn\QueryCache\Test\Models\Post;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class GetTest extends TestCase
 {
-    /**
-     * @dataProvider strictModeContextProvider
-     */
-    public function test_get()
+    #[DataProvider('strictModeContextProvider')]
+    public function test_get(bool $strict)
     {
         $post = factory(Post::class)->create();
         $storedPosts = Post::cacheFor(now()->addHours(1))->get();
@@ -29,10 +28,8 @@ class GetTest extends TestCase
         );
     }
 
-    /**
-     * @dataProvider strictModeContextProvider
-     */
-    public function test_get_with_columns()
+    #[DataProvider('strictModeContextProvider')]
+    public function test_get_with_columns(bool $strict)
     {
         $post = factory(Post::class)->create();
         $storedPosts = Post::cacheFor(now()->addHours(1))->get(['name']);
@@ -51,10 +48,8 @@ class GetTest extends TestCase
         );
     }
 
-    /**
-     * @dataProvider strictModeContextProvider
-     */
-    public function test_get_with_string_columns()
+    #[DataProvider('strictModeContextProvider')]
+    public function test_get_with_string_columns(bool $strict)
     {
         $post = factory(Post::class)->create();
         $storedPosts = Post::cacheFor(now()->addHours(1))->get('name');
