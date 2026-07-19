@@ -19,14 +19,39 @@ class LivewireTest extends TestCase
 
         $posts = factory(Post::class, 30)->create();
 
-        /** @var \Livewire\Testing\TestableLivewire $component */
         Livewire::test(PostComponent::class, ['post' => $posts->first()])
             ->assertOk()
             ->assertSee($posts[0]->name)
-            ->pretendWereSendingAComponentUpdateRequest(
-                'callMethod',
-                ['id' => 'grwk', 'method' => '$refresh', 'params' => []],
-            );
+            ->call('$refresh');
+    }
+
+    /**
+     * @dataProvider strictModeContextProvider
+     */
+    public function test_livewire_component_caches_query_run_during_render()
+    {
+        Livewire::component(PostListComponent::class);
+
+        $posts = factory(Post::class, 3)->create();
+
+        Livewire::test(PostListComponent::class)
+            ->assertOk()
+            ->assertSee($posts[0]->name)
+            ->assertSee($posts[2]->name);
+
+        // The cacheFor() query executed inside render() must be cached.
+        $cache = Cache::get('leqc:sqlitegetselect * from "posts"a:0:{}');
+        $this->assertNotNull($cache);
+    }
+}
+
+class PostListComponent extends Component
+{
+    public function render()
+    {
+        return view('livewire.post-list', [
+            'posts' => Post::cacheFor(now()->addHours(1))->get(),
+        ]);
     }
 }
 
