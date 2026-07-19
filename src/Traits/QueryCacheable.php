@@ -1,9 +1,9 @@
 <?php
 
-namespace Rennokki\QueryCache\Traits;
+namespace Mohamadtsn\QueryCache\Traits;
 
-use Rennokki\QueryCache\FlushQueryCacheObserver;
-use Rennokki\QueryCache\Query\Builder;
+use Mohamadtsn\QueryCache\FlushQueryCacheObserver;
+use Mohamadtsn\QueryCache\Query\Builder;
 
 /**
  * @method static bool flushQueryCache(array $tags = [])
@@ -29,9 +29,19 @@ trait QueryCacheable
     {
         /** @var \Illuminate\Database\Eloquent\Model $this */
         if (isset(static::$flushCacheOnUpdate) && static::$flushCacheOnUpdate) {
-            static::observe(
+            $registerObserver = fn () => static::observe(
                 static::getFlushQueryCacheObserver()
             );
+
+            // Laravel 12+ finishes booting before marking the model as booted and
+            // forbids instantiating the model (which observe() does) mid-boot, so
+            // defer registration until boot completes. Older versions lack
+            // whenBooted() and tolerate registering during boot.
+            if (method_exists(static::class, 'whenBooted')) {
+                static::whenBooted($registerObserver);
+            } else {
+                $registerObserver();
+            }
         }
     }
 

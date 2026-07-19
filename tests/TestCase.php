@@ -1,6 +1,6 @@
 <?php
 
-namespace Rennokki\QueryCache\Test;
+namespace Mohamadtsn\QueryCache\Test;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
@@ -9,14 +9,29 @@ use Orchestra\Testbench\TestCase as Orchestra;
 abstract class TestCase extends Orchestra
 {
     /**
+     * testbench 9.0.x assigns `static::$latestResponse` in setUp() without
+     * declaring it, throwing "Access to undeclared static property" on the
+     * prefer-lowest Laravel 11 legs. Declaring it here satisfies that write;
+     * newer testbench never touches it, so this is a harmless no-op there.
+     *
+     * @var \Illuminate\Testing\TestResponse|null
+     */
+    public static $latestResponse = null;
+
+    /**
      * {@inheritdoc}
      */
     public function setUp(): void
     {
         parent::setUp();
 
-        if ($this->getProvidedData() && method_exists(Model::class, 'preventAccessingMissingAttributes')) {
-            [$strict] = $this->getProvidedData();
+        // PHPUnit 12 replaced getProvidedData() with providedData().
+        $providedData = method_exists($this, 'providedData')
+            ? $this->providedData()
+            : $this->getProvidedData();
+
+        if ($providedData && method_exists(Model::class, 'preventAccessingMissingAttributes')) {
+            [$strict] = $providedData;
             Model::preventAccessingMissingAttributes($strict);
         }
 
@@ -53,10 +68,24 @@ abstract class TestCase extends Orchestra
             'prefix' => '',
         ]);
 
-        $app['config']->set(
-            'cache.driver',
-            getenv('CACHE_DRIVER') ?: env('CACHE_DRIVER', 'array')
-        );
+        $cacheDriver = getenv('CACHE_DRIVER') ?: env('CACHE_DRIVER', 'array');
+
+        // `cache.default` is the store Laravel actually resolves; `cache.driver`
+        // is a legacy key still read by this suite's driverSupportsTags().
+        $app['config']->set('cache.default', $cacheDriver);
+        $app['config']->set('cache.driver', $cacheDriver);
+
+        // Redis is exercised through Predis (pure PHP, no phpredis extension).
+        $app['config']->set('database.redis.client', 'predis');
+        $app['config']->set('database.redis.default', [
+            'host' => getenv('REDIS_HOST') ?: env('REDIS_HOST', '127.0.0.1'),
+            'port' => getenv('REDIS_PORT') ?: env('REDIS_PORT', 6379),
+            'database' => 0,
+        ]);
+        $app['config']->set('cache.stores.redis', [
+            'driver' => 'redis',
+            'connection' => 'default',
+        ]);
 
         $app['config']->set('auth.providers.users.model', User::class);
         $app['config']->set('auth.providers.posts.model', Post::class);
@@ -90,6 +119,30 @@ abstract class TestCase extends Orchestra
     protected function clearCache()
     {
         $this->artisan('cache:clear');
+    }
+
+    /**
+     * Get the cached aggregate result for a count query.
+     *
+     * Laravel 13 quotes the aggregate alias ("aggregate") while earlier
+     * versions leave it unquoted, which changes the generated SQL and thus
+     * the cache key. Try both forms so tests pass across all versions.
+     *
+     * @param  string  $countExpr
+     * @param  string  $table
+     * @return mixed
+     */
+    protected function getCountCache(string $countExpr = 'count(*)', string $table = 'posts')
+    {
+        foreach (['aggregate', '"aggregate"'] as $alias) {
+            $cache = Cache::get("leqc:sqlitegetselect {$countExpr} as {$alias} from \"{$table}\"a:0:{}");
+
+            if (! is_null($cache)) {
+                return $cache;
+            }
+        }
+
+        return null;
     }
 
     /**

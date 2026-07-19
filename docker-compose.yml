@@ -1,0 +1,33 @@
+# Dev/test environment. The sail image bundles PHP 8.3 + Composer + every
+# extension the suite needs (pdo_sqlite, mbstring, ...), so no local PHP is
+# required.
+#
+#   docker compose up -d
+#   docker compose exec app composer install
+#   docker compose exec app vendor/bin/phpunit                    # full suite (array driver)
+#   docker compose exec app vendor/bin/phpunit --filter test_name # single test
+#   docker compose exec -e CACHE_DRIVER=file app vendor/bin/phpunit
+#
+# Redis-backed run (tag-supporting driver, via Predis — no phpredis needed):
+#   docker compose exec -e CACHE_DRIVER=redis app vendor/bin/phpunit
+#
+# Pin a specific Laravel version before install, e.g. Laravel 13:
+#   docker compose exec app composer require "laravel/framework:13.*" \
+#     "orchestra/testbench:11.*" --dev --no-interaction --no-update
+#   docker compose exec app composer update --prefer-stable
+
+services:
+  app:
+    image: laravelsail/php83-composer:latest
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      REDIS_HOST: redis
+    command: sleep infinity
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:alpine
+    command: redis-server --save "" --appendonly no
